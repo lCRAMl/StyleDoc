@@ -110,8 +110,8 @@ nachschärfen.
 
 Der Knopf **Optionen** öffnet die Einstellungen. Sie stehen in der Registry
 unter `HKEY_CURRENT_USER\Software\StyleDoc\StyleDoc`. Beim ersten Start werden
-dort die Standardwerte eingetragen, als Vorlage die `Vorlage.docx` neben dem
-Programm.
+dort die Standardwerte eingetragen, als Vorlage `Vorlage.docx` (die Datei
+neben dem Programm).
 
 ## Grenzen
 
@@ -135,6 +135,9 @@ styledoc/
     settings.py          Einstellungen in der Registry
     gui.py               Hauptfenster
     options_dialog.py    Optionen
+    selftest.py          Selbsttest der gebauten Exe
+    resources/           Icon
+AUTOBUILD.py             Programmordner bauen, prüfen, Startmenü-Verknüpfung
 tests/test_engine.py     python -m pytest
 ```
 
@@ -147,6 +150,22 @@ report = transfer("Vorlage.docx", "bericht.docx", "bericht_formatiert.docx", Opt
 print("\n".join(report.lines()))
 ```
 
-Für eine Exe mit PyInstaller (`pyinstaller --noconsole --name StyleDoc StyleDoc.py`)
-die `Vorlage.docx` neben die Exe legen. Sie wird dort gesucht und bleibt so
-änderbar.
+## Programm bauen
+
+```
+python AUTOBUILD.py
+```
+
+Baut mit PyInstaller den Programmordner `output/StyleDoc_<version>/`. Die
+Version kommt aus dem letzten Git-Tag der Form `v1.2.3`. Die `Vorlage.docx`
+liegt dort neben der Exe und bleibt in Word änderbar. Danach startet der Build
+die Exe im Selbsttest (`StyleDoc.exe --selftest bericht.txt`): Vorlage,
+Übertragung, Word-Anbindung, Icon und Hauptfenster. Ist er bestanden, zeigt die
+Startmenü-Verknüpfung „StyleDoc“ auf den neuen Build. Eine daran angeheftete
+Startkachel startet so immer die neueste Version; anheften muss man sie einmal
+von Hand, weil Windows das Programmen verbietet.
+
+In den Optionen steht als Vorlage standardmäßig nur `Vorlage.docx`. Ein Name
+ohne Ordner gilt ab dem Programmordner, jeder Build benutzt also seine eigene
+Vorlage. Wer eine Vorlage an fester Stelle für alle Builds will, wählt sie dort
+mit vollem Pfad.

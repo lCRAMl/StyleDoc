@@ -14,7 +14,7 @@ import traceback
 from pathlib import Path
 
 from PyQt6.QtCore import QObject, QRectF, Qt, QThread, QTimer, pyqtSignal
-from PyQt6.QtGui import QColor, QFont, QPainter, QPalette, QPen
+from PyQt6.QtGui import QColor, QFont, QIcon, QPainter, QPalette, QPen
 from PyQt6.QtWidgets import (
     QApplication, QFileDialog, QFrame, QHBoxLayout, QLabel, QPlainTextEdit, QSizePolicy,
     QVBoxLayout, QWidget
@@ -25,7 +25,7 @@ from qt_controls_pyrs import (
     flash_taskbar
 )
 
-from . import __version__
+from . import APP_ICON, APP_NAME, APP_VERSION
 from .engine import mark_fields_for_update, transfer
 from .options_dialog import OptionsDialog
 from .settings import AppSettings
@@ -51,7 +51,7 @@ class Worker(QObject):
     def run(self) -> None:
         try:
             self.progress.emit("Vorlage lesen …")
-            template = Template(self.settings.template)
+            template = Template(self.settings.template_path())
             self.progress.emit("Stil übertragen …")
             report = transfer(template, self.source, self.target, self.settings.options())
             if self.settings.update_with_word:
@@ -138,7 +138,7 @@ class MainWindow(QWidget):
         self._thread: QThread | None = None
         self._worker: Worker | None = None
 
-        self.setWindowTitle(f"StyleDoc {__version__}")
+        self.setWindowTitle(f"{APP_NAME} {APP_VERSION}")
         self.resize(660, 680)
         self.setAcceptDrops(True)
 
@@ -213,7 +213,7 @@ class MainWindow(QWidget):
     # ------------------------------------------------------------ Anzeige
 
     def _show_template(self) -> None:
-        path = Path(self.settings.template)
+        path = self.settings.template_path()
         state = "" if path.is_file() else "  (nicht gefunden)"
         text = f"Vorlage: {path}{state}"
         metrics = self.template_label.fontMetrics()
@@ -294,7 +294,7 @@ class MainWindow(QWidget):
         if self.busy:
             return
         source = source.absolute()
-        template = Path(self.settings.template)
+        template = self.settings.template_path()
         if source.name.startswith("~$"):
             self._refuse("Das ist eine Sperrdatei von Word.",
                          "Bitte das Dokument selbst wählen, nicht die Datei mit ~$ davor.")
@@ -433,12 +433,17 @@ def dark_palette(app: QApplication) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    argv = sys.argv if argv is None else argv
+    argv = list(sys.argv if argv is None else argv)
     app = QApplication(argv)
-    app.setApplicationName("StyleDoc")
-    app.setOrganizationName("StyleDoc")
+    app.setApplicationName(APP_NAME)
+    app.setOrganizationName(APP_NAME)
     app.setStyle("Fusion")
     dark_palette(app)            # erst die Palette, dann die Fenster
+    app.setWindowIcon(QIcon(str(APP_ICON)))
+    if "--selftest" in argv:
+        from .selftest import run
+        position = argv.index("--selftest")
+        return run(app, argv[position + 1] if position + 1 < len(argv) else None)
     window = MainWindow()
     window.show()
     # Eine .docx als Argument (z. B. auf die Exe gezogen) wird gleich bearbeitet.

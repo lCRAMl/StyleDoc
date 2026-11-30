@@ -9,7 +9,7 @@ from PyQt6.QtWidgets import QFileDialog, QHBoxLayout, QLabel, QVBoxLayout
 
 from qt_controls_pyrs import AnimatedToggle, CompactButton, CompactLineEdit, HaloDialog
 
-from .settings import AppSettings
+from .settings import AppSettings, app_dir
 
 SWITCHES = (
     ("remove_direct_formatting",
@@ -48,6 +48,9 @@ class OptionsDialog(HaloDialog):
         browse.clicked.connect(self._browse)
         row.addWidget(browse)
         column.addLayout(row)
+        hint = QLabel("Ein Name ohne Ordner gilt ab dem Programmordner.")
+        hint.setEnabled(False)
+        column.addWidget(hint)
 
         column.addWidget(QLabel("Endung für die Ergebnisdatei"))
         self.suffix = CompactLineEdit(settings.suffix)
@@ -82,11 +85,18 @@ class OptionsDialog(HaloDialog):
         column.addLayout(bar)
 
     def _browse(self) -> None:
-        start = self.template.text() or str(Path.home())
+        current = replace(self._settings, template=self.template.text().strip())
+        start = str(current.template_path().parent)
         path, _ = QFileDialog.getOpenFileName(self, "Vorlage wählen", start,
                                               "Word-Dokument (*.docx)")
-        if path:
-            self.template.setText(str(Path(path)))
+        if not path:
+            return
+        chosen = Path(path)
+        # Liegt sie im Programmordner, genügt der Name; so folgt sie jedem neuen Build.
+        if chosen.parent == app_dir():
+            self.template.setText(chosen.name)
+        else:
+            self.template.setText(str(chosen))
 
     def _reset(self) -> None:
         defaults = AppSettings.defaults()

@@ -21,7 +21,7 @@ TEMPLATE_NAME = "Vorlage.docx"
 
 def app_dir() -> Path:
     """Ordner des Programms; bei einer PyInstaller-Exe der Ordner der Exe."""
-    # absolute() statt resolve(): resolve() machte aus Z:\ den UNC-Pfad des Netzlaufwerks.
+    # absolute() statt resolve(): resolve() macht aus einem verbundenen Netzlaufwerk den UNC-Pfad.
     if getattr(sys, "frozen", False):
         return Path(sys.executable).absolute().parent
     return Path(__file__).absolute().parents[1]
@@ -42,7 +42,14 @@ class AppSettings:
 
     @classmethod
     def defaults(cls) -> "AppSettings":
-        return cls(template=str(app_dir() / TEMPLATE_NAME), last_dir=str(Path.home()))
+        # Nur der Name: relativ zum Programmordner. So benutzt jeder Build seine eigene
+        # Vorlage, statt dass die Registry auf den Ordner des ersten Builds zeigt.
+        return cls(template=TEMPLATE_NAME, last_dir=str(Path.home()))
+
+    def template_path(self) -> Path:
+        """Die Vorlage als vollständiger Pfad; relative Angaben gelten ab dem Programmordner."""
+        path = Path(self.template or TEMPLATE_NAME)
+        return path if path.is_absolute() else app_dir() / path
 
     @classmethod
     def load(cls) -> "AppSettings":

@@ -125,6 +125,17 @@ def test_template_is_readable():
     assert {"Titel", "Version", "Datum"} <= set(tpl.cover_keys())
 
 
+def test_template_path_follows_program_folder(tmp_path):
+    from styledoc.settings import AppSettings, app_dir
+
+    settings = AppSettings.defaults()
+    assert settings.template == "Vorlage.docx"          # kein fester Pfad in der Registry
+    assert settings.template_path() == app_dir() / "Vorlage.docx"
+    assert settings.template_path().is_file()
+    settings.template = str(tmp_path / "eigene.docx")
+    assert settings.template_path() == tmp_path / "eigene.docx"
+
+
 def test_missing_template(tmp_path):
     with pytest.raises(TemplateError):
         Template(tmp_path / "gibtsnicht.docx")

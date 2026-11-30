@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Von AUTOBUILD.py bei jedem Build geschrieben
+/build_version.py
+
+# Build-Ausgabe (PyInstaller)
+/output/
+/pyinstaller_build/
+*.spec
+
+# Sperrdateien von Word
+~$*
