@@ -1,0 +1,7 @@
+PyQt6>=6.5
+python-docx>=1.1
+lxml>=5.0
+pywin32>=306; sys_platform == "win32"
+qt-controls-pyrs @ git+https://github.com/lCRAMl/QtControlsPyRS.git
+# nur für die Tests:
+pytest>=8
